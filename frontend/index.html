@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Home Health Care Log</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #FDF6F0;
+    --surface: #FFFAF6;
+    --surface-2: #FFF3E8;
+    --border: #E8D5C0;
+    --border-strong: #D4B896;
+    --text: #2C1A0E;
+    --muted: #7A5C42;
+    --hint: #B89880;
+
+    --orange: #C85A1A;
+    --orange-bg: #FDE8D8;
+    --orange-mid: #F4A46A;
+
+    --brown: #6B3F1F;
+    --brown-bg: #F2E4D4;
+    --brown-light: #E8CDB0;
+
+    --cream: #FFF8F0;
+    --cream-dark: #F5E6D3;
+
+    --green: #5A7A3A;
+    --green-bg: #EBF2E2;
+    --red: #A83030;
+    --red-bg: #FAE8E8;
+    --amber: #8C5A10;
+    --amber-bg: #FDF0D8;
+    --teal: #2A6B6B;
+    --teal-bg: #E0F0F0;
+
+    --radius: 14px;
+    --radius-sm: 9px;
+    --shadow: 0 2px 12px rgba(100,60,20,0.08);
+  }
+
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: var(--bg); color: var(--text); font-size: 15px; line-height: 1.6; min-height: 100vh; }
+
+  .app { display: flex; min-height: 100vh; }
+
+  /* Sidebar */
+  .sidebar { width: 250px; background: linear-gradient(180deg, #3D1F08 0%, #5C2E10 60%, #7A4020 100%); padding: 1.5rem 1.25rem; flex-shrink: 0; display: flex; flex-direction: column; gap: 1.25rem; }
+  .sidebar-logo { font-size: 16px; font-weight: 700; color: #FFD4A8; letter-spacing: -0.2px; padding-bottom: 1rem; border-bottom: 1px solid rgba(255,200,150,0.2); }
+  .sidebar-logo span { display: block; font-size: 11px; font-weight: 400; color: #C8936A; margin-top: 2px; letter-spacing: 0.03em; }
+  .sidebar-title { font-size: 11px; font-weight: 600; color: #C8936A; text-transform: uppercase; letter-spacing: 0.07em; }
+  .patient-list { display: flex; flex-direction: column; gap: 4px; }
+  .patient-item { padding: 9px 12px; border-radius: var(--radius-sm); cursor: pointer; font-size: 13px; color: #F0D0B0; border: 1px solid transparent; transition: all 0.15s; }
+  .patient-item:hover { background: rgba(255,180,100,0.15); }
+  .patient-item.active { background: rgba(255,160,80,0.25); border-color: rgba(255,180,100,0.4); color: #FFD4A8; font-weight: 500; }
+  .patient-sub { font-size: 11px; color: #A87850; margin-top: 1px; }
+  .btn-add-patient { width: 100%; padding: 9px; border-radius: var(--radius-sm); border: 1px dashed rgba(255,180,100,0.4); background: transparent; color: #C8936A; font-size: 13px; cursor: pointer; margin-top: 4px; transition: all 0.15s; }
+  .btn-add-patient:hover { background: rgba(255,180,100,0.1); color: #FFD4A8; }
+
+  /* Main */
+  .main { flex: 1; padding: 2rem 2.25rem; max-width: 880px; }
+
+  /* Page header */
+  .page-header { margin-bottom: 1.5rem; display: flex; align-items: flex-start; justify-content: space-between; }
+  .page-header h1 { font-size: 22px; font-weight: 700; color: var(--brown); letter-spacing: -0.3px; }
+  .page-header p { font-size: 13px; color: var(--muted); margin-top: 3px; }
+  .patient-badge { background: var(--orange-bg); border: 1px solid var(--border); border-radius: 20px; padding: 4px 12px; font-size: 12px; color: var(--orange); font-weight: 500; }
+
+  /* Tabs */
+  .tabs { display: flex; gap: 4px; margin-bottom: 1.5rem; background: var(--cream-dark); border-radius: var(--radius-sm); padding: 4px; width: fit-content; }
+  .tab { padding: 7px 16px; font-size: 13px; cursor: pointer; border: none; background: transparent; color: var(--muted); border-radius: 7px; font-weight: 500; transition: all 0.15s; }
+  .tab:hover { color: var(--text); }
+  .tab.active { background: var(--surface); color: var(--orange); box-shadow: var(--shadow); font-weight: 600; }
+
+  /* Cards */
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.5rem; margin-bottom: 1rem; box-shadow: var(--shadow); }
+  .card-title { font-size: 15px; font-weight: 700; color: var(--brown); margin-bottom: 1.25rem; display: flex; align-items: center; gap: 8px; }
+  .card-title-icon { width: 28px; height: 28px; border-radius: 8px; background: var(--orange-bg); display: flex; align-items: center; justify-content: center; font-size: 14px; }
+
+  /* Form */
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px; }
+  .form-group { display: flex; flex-direction: column; gap: 6px; }
+  .form-group.full { grid-column: 1 / -1; }
+  label { font-size: 11px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
+  input, select, textarea {
+    font-size: 14px; font-family: inherit;
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 10px 13px;
+    color: var(--text);
+    background: var(--cream);
+    outline: none; width: 100%;
+    transition: border-color 0.15s;
+  }
+  input:focus, select:focus, textarea:focus { border-color: var(--orange-mid); background: #fff; }
+  textarea { min-height: 95px; resize: vertical; }
+  input::placeholder, textarea::placeholder { color: var(--hint); }
+
+  /* Pain slider */
+  .pain-row { display: flex; align-items: center; gap: 12px; }
+  .pain-row input[type=range] { flex: 1; accent-color: var(--orange); height: 6px; }
+  .pain-val { font-size: 16px; font-weight: 700; min-width: 28px; color: var(--orange); }
+
+  /* Meds toggle */
+  .toggle-row { display: flex; gap: 8px; }
+  .toggle-btn { flex: 1; padding: 10px; border-radius: var(--radius-sm); border: 1.5px solid var(--border); background: var(--cream); color: var(--muted); font-size: 13px; cursor: pointer; font-weight: 500; transition: all 0.15s; }
+  .toggle-btn.yes.active { background: var(--green-bg); color: var(--green); border-color: #b0d090; }
+  .toggle-btn.no.active  { background: var(--red-bg);   color: var(--red);   border-color: #e0a0a0; }
+
+  /* Section dividers */
+  .section-divider { font-size: 12px; font-weight: 700; color: var(--orange); text-transform: uppercase; letter-spacing: 0.06em; margin: 18px 0 10px; display: flex; align-items: center; gap: 8px; }
+  .section-divider::after { content:''; flex:1; height:1px; background: var(--brown-light); }
+
+  /* Checkboxes */
+  .check-grid { display: flex; flex-wrap: wrap; gap: 8px; }
+  .check-item { display: flex; align-items: center; gap: 7px; font-size: 13px; background: var(--cream-dark); border: 1.5px solid var(--border); border-radius: var(--radius-sm); padding: 7px 13px; cursor: pointer; user-select: none; transition: all 0.15s; color: var(--muted); font-weight: 500; }
+  .check-item input[type=checkbox] { accent-color: var(--orange); width: 14px; height: 14px; cursor: pointer; }
+  .check-item.checked { background: var(--orange-bg); border-color: var(--orange-mid); color: var(--orange); }
+
+  /* Add chore */
+  .add-chore-row { display: flex; gap: 8px; margin-top: 10px; }
+  .add-chore-row input { flex: 1; }
+
+  /* Buttons */
+  .btn { font-size: 14px; padding: 10px 20px; border-radius: var(--radius-sm); cursor: pointer; font-weight: 600; border: 1.5px solid var(--border); background: var(--cream); color: var(--text); transition: all 0.15s; }
+  .btn:hover { background: var(--cream-dark); }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .btn-primary { background: var(--orange); color: #fff; border-color: var(--orange); box-shadow: 0 2px 8px rgba(200,90,26,0.25); }
+  .btn-primary:hover { background: #B04A10; border-color: #B04A10; }
+  .btn-sm { font-size: 13px; padding: 8px 14px; border-radius: var(--radius-sm); border: 1.5px solid var(--border); background: var(--cream); color: var(--text); cursor: pointer; font-weight: 500; white-space: nowrap; }
+  .form-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px; }
+
+  /* Flags */
+  .flags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .flag { font-size: 12px; padding: 4px 11px; border-radius: 20px; background: var(--red-bg); color: var(--red); font-weight: 600; border: 1px solid #e0a0a0; }
+
+  /* Entry cards */
+  .entry-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.1rem 1.4rem; margin-bottom: 10px; box-shadow: var(--shadow); transition: box-shadow 0.15s; }
+  .entry-card:hover { box-shadow: 0 4px 16px rgba(100,60,20,0.12); }
+  .entry-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 10px; }
+  .entry-date { font-size: 13px; font-weight: 700; color: var(--brown); }
+  .entry-time { font-size: 11px; color: var(--hint); margin-top: 1px; }
+  .entry-pills { display: flex; gap: 5px; flex-wrap: wrap; justify-content: flex-end; max-width: 60%; }
+  .pill { font-size: 11px; padding: 3px 9px; border-radius: 12px; font-weight: 600; }
+  .pill-mood      { background: #F3E8FF; color: #6B3FA0; }
+  .pill-nutrition { background: var(--green-bg); color: var(--green); }
+  .pill-mobility  { background: var(--teal-bg);  color: var(--teal); }
+  .pill-pain      { background: var(--amber-bg); color: var(--amber); }
+  .pill-meds-yes  { background: var(--green-bg); color: var(--green); }
+  .pill-meds-no   { background: var(--red-bg);   color: var(--red); }
+  .pill-hygiene   { background: var(--orange-bg); color: var(--orange); }
+  .pill-chore     { background: var(--brown-bg);  color: var(--brown); }
+
+  .entry-section { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--cream-dark); }
+  .entry-section-label { font-size: 10px; font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase; margin-bottom: 5px; }
+  .label-clinical { color: var(--teal); }
+  .label-family   { color: var(--green); }
+  .label-flags    { color: var(--red); }
+  .entry-section-text { font-size: 13px; color: var(--muted); line-height: 1.7; }
+
+  /* Summary */
+  .summary-card { background: linear-gradient(135deg, #FFF3E8 0%, #FDE8D0 100%); border: 1px solid var(--border-strong); border-radius: var(--radius); padding: 1.5rem; margin-bottom: 1rem; box-shadow: var(--shadow); }
+  .summary-card h3 { font-size: 15px; font-weight: 700; color: var(--brown); margin-bottom: 10px; }
+  .summary-text { font-size: 14px; color: var(--muted); line-height: 1.75; }
+
+  /* Empty / spinner */
+  .empty { text-align: center; padding: 3.5rem 1rem; color: var(--hint); font-size: 14px; }
+  .spin { display: inline-block; width: 14px; height: 14px; border: 2px solid var(--border); border-top-color: var(--orange); border-radius: 50%; animation: spin 0.7s linear infinite; vertical-align: -2px; margin-right: 6px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* Modal */
+  .modal-bg { display: none; position: fixed; inset: 0; background: rgba(44,26,14,0.4); z-index: 100; align-items: center; justify-content: center; }
+  .modal-bg.open { display: flex; }
+  .modal { background: var(--surface); border-radius: var(--radius); padding: 1.75rem; width: 100%; max-width: 460px; box-shadow: 0 12px 40px rgba(44,26,14,0.2); max-height: 90vh; overflow-y: auto; }
+  .modal h2 { font-size: 17px; font-weight: 700; color: var(--brown); margin-bottom: 1.25rem; }
+  .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 1.25rem; }
+  .modal .form-group { margin-bottom: 12px; }
+
+  /* Toast */
+  .toast { position: fixed; bottom: 28px; left: 50%; transform: translateX(-50%); background: var(--brown); color: #FFD4A8; font-size: 13px; padding: 11px 22px; border-radius: var(--radius-sm); opacity: 0; transition: opacity 0.2s; pointer-events: none; z-index: 200; font-weight: 500; box-shadow: var(--shadow); }
+  .toast.show { opacity: 1; }
+
+  .no-patient { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 65vh; color: var(--hint); font-size: 15px; text-align: center; gap: 12px; }
+  .no-patient-icon { font-size: 40px; opacity: 0.5; }
+
+  /* Success state */
+  .success-banner { background: linear-gradient(135deg, var(--orange-bg), var(--cream-dark)); border: 1.5px solid var(--orange-mid); border-radius: var(--radius); padding: 1.25rem 1.5rem; display: flex; align-items: center; gap: 12px; margin-bottom: 1rem; }
+  .success-icon { font-size: 24px; }
+  .success-text { font-weight: 700; color: var(--brown); font-size: 15px; }
+
+  /* Chore tag */
+  .chore-tag { display: inline-flex; align-items: center; gap: 6px; background: var(--brown-bg); border: 1px solid var(--border-strong); border-radius: var(--radius-sm); padding: 6px 12px; font-size: 13px; color: var(--brown); font-weight: 500; }
+  .chore-tag button { background: none; border: none; cursor: pointer; color: var(--hint); font-size: 15px; line-height: 1; padding: 0 0 0 2px; }
+  .chore-tag button:hover { color: var(--red); }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- Sidebar -->
+  <div class="sidebar">
+    <div class="sidebar-logo">
+      🏠 CareLog
+      <span>Home Health Daily Log</span>
+    </div>
+    <div><div class="sidebar-title">My Patients</div></div>
+    <div class="patient-list" id="patientList"></div>
+    <button class="btn-add-patient" onclick="openAddPatient()">+ Add patient</button>
+  </div>
+
+  <!-- Main -->
+  <div class="main" id="main">
+    <div class="no-patient">
+      <div class="no-patient-icon">🌿</div>
+      <div>Select a patient from the sidebar,<br>or add a new one to get started.</div>
+    </div>
+  </div>
+</div>
+
+<!-- Add Patient Modal -->
+<div class="modal-bg" id="addPatientModal">
+  <div class="modal">
+    <h2>Add new patient</h2>
+    <div class="form-group">
+      <label>Full name *</label>
+      <input id="newName" placeholder="e.g. Margaret Johnson"/>
+    </div>
+    <div class="form-group">
+      <label>Date of birth</label>
+      <input id="newDob" type="date"/>
+    </div>
+    <div class="form-group">
+      <label>Sex</label>
+      <select id="newSex">
+        <option value="">— select —</option>
+        <option>Female</option><option>Male</option>
+        <option>Non-binary</option><option>Prefer not to say</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label>Care notes (conditions, allergies, etc.)</label>
+      <textarea id="newNotes" placeholder="Optional background info…" style="min-height:65px"></textarea>
+    </div>
+    <div class="modal-actions">
+      <button class="btn" onclick="closeAddPatient()">Cancel</button>
+      <button class="btn btn-primary" onclick="savePatient()">Add patient</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+let patients = [];
+let currentPatient = null;
+let currentTab = 'log';
+let medsValue = null;
+
+const PRESET_HYGIENE = ['Morning shower/bath','Midday wash','Evening shower/bath','Oral hygiene','Hair care','Nail care'];
+const PRESET_CHORES  = ['Make bed','Sweep/mop','Wash dishes','Take out trash','Laundry','Wipe counters'];
+const MOBILITY_OPTIONS = ['Independent','Needs assistance','Used walker/cane','Gait belt used','Wheelchair','Bedbound','Fall observed','Restrained'];
+
+function showToast(msg, ms=3000) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), ms);
+}
+function esc(s) {
+  return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+function fmtDate(iso) {
+  if (!iso) return '';
+  const d = new Date(iso + (iso.includes('T') ? '' : 'T00:00:00'));
+  return d.toLocaleDateString('en-US', {weekday:'short', month:'short', day:'numeric', year:'numeric'});
+}
+function fmtTime(iso) {
+  if (!iso) return '';
+  return new Date(iso).toLocaleTimeString('en-US', {hour:'2-digit', minute:'2-digit'});
+}
+
+async function loadPatients() {
+  const res = await fetch('/api/patients');
+  patients = await res.json();
+  renderSidebar();
+}
+
+function renderSidebar() {
+  const list = document.getElementById('patientList');
+  if (!patients.length) {
+    list.innerHTML = '<div style="font-size:12px;color:#A87850;padding:8px 0">No patients yet</div>';
+    return;
+  }
+  list.innerHTML = patients.map(p => `
+    <div class="patient-item ${currentPatient?.id===p.id?'active':''}" onclick="selectPatient(${p.id})">
+      <div>${esc(p.name)}</div>
+      <div class="patient-sub">${[p.sex, p.dob?'DOB: '+p.dob:''].filter(Boolean).join(' · ')}</div>
+    </div>`).join('');
+}
+
+async function selectPatient(id) {
+  currentPatient = patients.find(p => p.id===id);
+  currentTab = 'log';
+  renderSidebar();
+  renderMain();
+}
+
+function openAddPatient() {
+  document.getElementById('addPatientModal').classList.add('open');
+  setTimeout(() => document.getElementById('newName').focus(), 50);
+}
+function closeAddPatient() {
+  document.getElementById('addPatientModal').classList.remove('open');
+  ['newName','newDob','newNotes'].forEach(id => document.getElementById(id).value='');
+  document.getElementById('newSex').value='';
+}
+async function savePatient() {
+  const name = document.getElementById('newName').value.trim();
+  if (!name) { document.getElementById('newName').focus(); return; }
+  const res = await fetch('/api/patients', {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({
+      name, dob: document.getElementById('newDob').value||null,
+      sex: document.getElementById('newSex').value||null,
+      notes: document.getElementById('newNotes').value.trim()||null
+    })
+  });
+  const patient = await res.json();
+  closeAddPatient();
+  await loadPatients();
+  selectPatient(patient.id);
+  showToast('Patient added ✓');
+}
+
+function renderMain() {
+  if (!currentPatient) return;
+  const sub = [currentPatient.sex, currentPatient.dob?'DOB: '+currentPatient.dob:''].filter(Boolean).join(' · ');
+  document.getElementById('main').innerHTML = `
+    <div class="page-header">
+      <div>
+        <h1>${esc(currentPatient.name)}</h1>
+        ${sub ? `<p>${esc(sub)}</p>` : ''}
+      </div>
+      <span class="patient-badge">Active patient</span>
+    </div>
+    <div class="tabs">
+      <button class="tab ${currentTab==='log'?'active':''}" onclick="switchTab('log')">📋 Log entry</button>
+      <button class="tab ${currentTab==='history'?'active':''}" onclick="switchTab('history')">📁 History</button>
+      <button class="tab ${currentTab==='family'?'active':''}" onclick="switchTab('family')">💌 Family summary</button>
+      <button class="tab ${currentTab==='chores'?'active':''}" onclick="switchTab('chores')">✏️ Manage chores</button>
+    </div>
+    <div id="tabContent"></div>`;
+  renderTab();
+}
+
+function switchTab(tab) { currentTab=tab; renderMain(); }
+function renderTab() {
+  const c = document.getElementById('tabContent');
+  if (currentTab==='log')     renderLogForm(c);
+  if (currentTab==='history') renderHistory(c);
+  if (currentTab==='family')  renderFamilySummary(c);
+  if (currentTab==='chores')  renderManageChores(c);
+}
+
+function renderLogForm(container) {
+  medsValue = null;
+  const today = new Date().toISOString().split('T')[0];
+  const allChores = [...PRESET_CHORES, ...(currentPatient.custom_chores||[])];
+
+  const hygieneChecks = PRESET_HYGIENE.map(h =>
+    `<label class="check-item" id="hlbl-${btoa(h).replace(/=/g,'')}">
+      <input type="checkbox" value="${esc(h)}" onchange="toggleCheck(this,'hlbl-${btoa(h).replace(/=/g,'')}')"> ${esc(h)}
+    </label>`).join('');
+
+  const choreChecks = allChores.map((c,i) =>
+    `<label class="check-item" id="clbl-${i}">
+      <input type="checkbox" value="${esc(c)}" onchange="toggleCheck(this,'clbl-${i}')"> ${esc(c)}
+    </label>`).join('');
+
+  container.innerHTML = `
+    <div class="card">
+      <div class="card-title"><div class="card-title-icon">📝</div>End-of-shift note</div>
+      <div class="form-grid">
+        <div class="form-group full">
+          <label>Free-text note</label>
+          <textarea id="freeText" placeholder="Describe how the patient was today — behavior, complaints, anything unusual…"></textarea>
+        </div>
+        <div class="form-group">
+          <label>Shift date</label>
+          <input type="date" id="shiftDate" value="${today}"/>
+        </div>
+        <div class="form-group">
+          <label>Mood</label>
+          <select id="mood">
+            <option value="">— select —</option>
+            <option>Calm</option><option>Happy</option><option>Anxious</option>
+            <option>Confused</option><option>Agitated</option><option>Withdrawn</option><option>Sad</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Nutrition / eating</label>
+          <select id="nutrition">
+            <option value="">— select —</option>
+            <option>Ate well</option><option>Ate partially</option>
+            <option>Refused food</option><option>Difficulty swallowing</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Mobility</label>
+          <select id="mobility">
+            <option value="">— select —</option>
+            ${MOBILITY_OPTIONS.map(o=>`<option>${o}</option>`).join('')}
+          </select>
+        </div>
+        <div class="form-group full">
+          <label>Pain level (0 = none · 10 = severe)</label>
+          <div class="pain-row">
+            <input type="range" min="0" max="10" value="0" id="painSlider"
+              oninput="document.getElementById('painVal').textContent=this.value"/>
+            <span class="pain-val" id="painVal">0</span>
+          </div>
+        </div>
+        <div class="form-group full">
+          <label>Medications taken today?</label>
+          <div class="toggle-row">
+            <button class="toggle-btn yes" id="medsYes" onclick="setMeds(true)">✓ Yes, taken</button>
+            <button class="toggle-btn no"  id="medsNo"  onclick="setMeds(false)">✗ No / Refused</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="section-divider">🚿 Hygiene completed</div>
+      <div class="check-grid" id="hygieneChecks">${hygieneChecks}</div>
+
+      <div class="section-divider">🧹 Chores completed</div>
+      <div class="check-grid" id="choreChecks">${choreChecks}</div>
+
+      <div class="form-actions">
+        <button class="btn btn-primary" id="submitEntry" onclick="submitEntry()">Save entry + generate note ✦</button>
+      </div>
+    </div>`;
+}
+
+function toggleCheck(input, lblId) {
+  document.getElementById(lblId).classList.toggle('checked', input.checked);
+}
+function setMeds(val) {
+  medsValue = val;
+  document.getElementById('medsYes').classList.toggle('active', val===true);
+  document.getElementById('medsNo').classList.toggle('active', val===false);
+}
+function getChecked(containerId) {
+  return [...document.querySelectorAll(`#${containerId} input[type=checkbox]:checked`)].map(i=>i.value);
+}
+
+async function submitEntry() {
+  const freeText  = document.getElementById('freeText').value.trim();
+  const mood      = document.getElementById('mood').value;
+  const nutrition = document.getElementById('nutrition').value;
+  const mobility  = document.getElementById('mobility').value;
+  const painLevel = parseInt(document.getElementById('painSlider').value);
+  const shiftDate = document.getElementById('shiftDate').value;
+  const hygiene   = getChecked('hygieneChecks');
+  const chores    = getChecked('choreChecks');
+
+  if (!freeText && !mood && !nutrition && !mobility && !hygiene.length && !chores.length) {
+    showToast('Add a note or fill in at least one field'); return;
+  }
+
+  const btn = document.getElementById('submitEntry');
+  btn.innerHTML = '<span class="spin"></span>Saving + generating note…';
+  btn.disabled = true;
+
+  try {
+    const res = await fetch(`/api/patients/${currentPatient.id}/entries`, {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({
+        free_text: freeText||null, mood: mood||null, nutrition: nutrition||null,
+        mobility: mobility||null, pain_level: painLevel,
+        medications_taken: medsValue, hygiene, chores_completed: chores, shift_date: shiftDate
+      })
+    });
+    const entry = await res.json();
+    const card = document.querySelector('.card');
+
+    const flagsHtml = entry.flags?.length
+      ? `<div class="entry-section"><div class="entry-section-label label-flags">⚠ Flags / Concerns</div>
+         <div class="flags">${entry.flags.map(f=>`<span class="flag">${esc(f)}</span>`).join('')}</div></div>` : '';
+
+    card.innerHTML = `
+      <div class="success-banner">
+        <div class="success-icon">✅</div>
+        <div><div class="success-text">Entry saved for ${fmtDate(entry.shift_date)}</div>
+        <div style="font-size:12px;color:var(--muted)">AI note generated successfully</div></div>
+      </div>
+      ${flagsHtml}
+      ${entry.structured_note ? `<div class="entry-section">
+        <div class="entry-section-label label-clinical">🏥 Clinical note</div>
+        <div class="entry-section-text">${esc(entry.structured_note)}</div>
+      </div>` : ''}
+      ${entry.family_summary ? `<div class="entry-section">
+        <div class="entry-section-label label-family">💌 Family summary</div>
+        <div class="entry-section-text">${esc(entry.family_summary)}</div>
+      </div>` : ''}
+      <div style="margin-top:1.25rem">
+        <button class="btn" onclick="renderLogForm(document.getElementById('tabContent'));medsValue=null">+ Log another entry</button>
+      </div>`;
+    showToast('Entry saved ✓');
+  } catch(e) {
+    showToast('Error saving entry');
+    btn.innerHTML = 'Save entry + generate note ✦';
+    btn.disabled = false;
+  }
+}
+
+async function renderHistory(container) {
+  container.innerHTML = '<div class="empty"><span class="spin"></span> Loading entries…</div>';
+  const res = await fetch(`/api/patients/${currentPatient.id}/entries`);
+  const entries = await res.json();
+  if (!entries.length) { container.innerHTML = '<div class="empty">No entries yet for this patient.</div>'; return; }
+
+  container.innerHTML = entries.map(e => {
+    const pills = [
+      e.mood      ? `<span class="pill pill-mood">${esc(e.mood)}</span>` : '',
+      e.nutrition ? `<span class="pill pill-nutrition">${esc(e.nutrition)}</span>` : '',
+      e.mobility  ? `<span class="pill pill-mobility">${esc(e.mobility)}</span>` : '',
+      e.pain_level>0 ? `<span class="pill pill-pain">Pain ${e.pain_level}/10</span>` : '',
+      e.medications_taken===true  ? `<span class="pill pill-meds-yes">Meds ✓</span>` : '',
+      e.medications_taken===false ? `<span class="pill pill-meds-no">Meds refused</span>` : '',
+      ...(e.hygiene||[]).map(h=>`<span class="pill pill-hygiene">${esc(h)}</span>`),
+      ...(e.chores_completed||[]).map(c=>`<span class="pill pill-chore">${esc(c)}</span>`),
+    ].filter(Boolean).join('');
+
+    const flagsHtml = e.flags?.length
+      ? `<div class="entry-section"><div class="entry-section-label label-flags">⚠ Flags</div>
+         <div class="flags">${e.flags.map(f=>`<span class="flag">${esc(f)}</span>`).join('')}</div></div>` : '';
+
+    return `<div class="entry-card">
+      <div class="entry-header">
+        <div><div class="entry-date">${fmtDate(e.shift_date)}</div><div class="entry-time">Logged at ${fmtTime(e.created_at)}</div></div>
+        <div class="entry-pills">${pills}</div>
+      </div>
+      ${e.structured_note ? `<div class="entry-section-text">${esc(e.structured_note)}</div>`
+        : e.free_text ? `<div style="font-size:14px;color:var(--muted)">${esc(e.free_text)}</div>` : ''}
+      ${flagsHtml}
+    </div>`;
+  }).join('');
+}
+
+function renderFamilySummary(container) {
+  container.innerHTML = `
+    <div class="summary-card">
+      <h3>💌 Family-friendly summary</h3>
+      <div id="summaryText" class="summary-text">
+        <button class="btn btn-primary" onclick="loadFamilySummary()">Generate summary ✦</button>
+      </div>
+    </div>
+    <p style="font-size:13px;color:var(--hint);margin-top:8px">Based on the most recent entries. Safe to share with family members.</p>`;
+}
+async function loadFamilySummary() {
+  const box = document.getElementById('summaryText');
+  box.innerHTML = '<span class="spin"></span> Generating summary…';
+  try {
+    const res = await fetch(`/api/patients/${currentPatient.id}/summary`);
+    const data = await res.json();
+    box.innerHTML = `<p>${esc(data.summary)}</p>
+      <p style="font-size:12px;color:var(--muted);margin-top:10px">Based on ${data.entry_count} recent entries.</p>`;
+  } catch(e) { box.innerHTML = 'Could not generate summary. Please try again.'; }
+}
+
+function renderManageChores(container) {
+  const custom = currentPatient.custom_chores||[];
+  container.innerHTML = `
+    <div class="card">
+      <div class="card-title"><div class="card-title-icon">✏️</div>Custom chores for ${esc(currentPatient.name)}</div>
+      <p style="font-size:13px;color:var(--muted);margin-bottom:14px">
+        Preset chores always appear in the log form. Add patient-specific tasks here and they'll show up automatically.
+      </p>
+      <div id="customChoreList" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px">${renderChoreTagsHtml(custom)}</div>
+      <div class="add-chore-row">
+        <input id="newChoreInput" placeholder="e.g. Water plants, Wipe wheelchair, Sort mail…"
+          onkeydown="if(event.key==='Enter')addCustomChore()"/>
+        <button class="btn btn-primary" onclick="addCustomChore()">+ Add chore</button>
+      </div>
+    </div>`;
+}
+function renderChoreTagsHtml(chores) {
+  if (!chores.length) return '<span style="font-size:13px;color:var(--hint)">No custom chores yet.</span>';
+  return chores.map((c,i) =>
+    `<div class="chore-tag">${esc(c)}<button onclick="removeCustomChore(${i})">×</button></div>`
+  ).join('');
+}
+async function addCustomChore() {
+  const input = document.getElementById('newChoreInput');
+  const val = input.value.trim(); if (!val) return;
+  const updated = [...(currentPatient.custom_chores||[]), val];
+  await saveChores(updated); input.value='';
+}
+async function removeCustomChore(index) {
+  const updated = (currentPatient.custom_chores||[]).filter((_,i)=>i!==index);
+  await saveChores(updated);
+}
+async function saveChores(chores) {
+  const res = await fetch(`/api/patients/${currentPatient.id}/chores`, {
+    method:'PUT', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({custom_chores: chores})
+  });
+  currentPatient = await res.json();
+  patients = patients.map(p => p.id===currentPatient.id ? currentPatient : p);
+  document.getElementById('customChoreList').innerHTML = renderChoreTagsHtml(currentPatient.custom_chores||[]);
+  showToast('Chores updated ✓');
+}
+
+loadPatients();
+</script>
+</body>
+</html>
