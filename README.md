@@ -1,22 +1,24 @@
 # Home Health Care Log
 
-An AI-assisted end-of-shift logging tool for home health aides. Aides log patient observations in plain language — the app structures the note, flags urgent concerns, and generates a plain-language summary safe to share with family.
+An AI-assisted end-of-shift logging tool for home health aides. An aide writes observations in plain language, and the app drafts a structured note, flags possible concerns and writes a family-friendly summary.
 
-## What it does
+> **Demo project:** Use made-up data only. It has not been reviewed for real patient information, and notes are sent to an outside AI service (Groq). Review all AI output before relying on or sharing it.
 
-- **Multiple patients** — add and manage a caseload of patients
-- **End-of-shift logging** — free-text note + optional structured fields (mood, nutrition, mobility, pain level, medications)
-- **AI processing** — automatically generates a clean clinical-style note and a family-friendly summary from every entry
-- **Urgent flagging** — AI detects and surfaces concerns like medication refusal, fall risk, or sudden behavior changes
-- **Family summary** — plain-language weekly summary a non-medical family member can understand
-- **Patient history** — full log of all entries per patient
+## Features
 
-## Stack
+- **Patient caseload:** Add and manage multiple patients.
+- **Shift logging:** A free-text note with optional fields for mood, nutrition, mobility, pain level and medications.
+- **AI drafting:** A clinical-style note and a family summary for every entry.
+- **Concern flags:** Highlights possible medication refusal, fall risk or sudden behavior changes.
+- **Weekly summary:** A plain-language overview for family members.
+- **Patient history:** A full log of entries for each patient.
 
-- Python + Flask backend
-- SQLite (auto-created, zero setup)
-- Single-page HTML/JS frontend — no build step, works on any device
-- Groq API (LLaMA 3 70B) for all AI features
+## Tech Stack
+
+- Python and Flask backend
+- SQLite database, created automatically
+- Single-page HTML and JavaScript frontend with no build step
+- Groq API for the AI features
 
 ## Setup
 
@@ -28,49 +30,62 @@ python -m venv venv
 source venv/bin/activate   # Windows: venv\Scripts\activate
 
 pip install -r requirements.txt
+```
 
-# Create a .env file:
-echo "GROQ_API_KEY=your_key_here" > .env
+Create a `.env` file in the project folder:
 
+```
+GROQ_API_KEY=your_key_here
+```
+
+Then start the app:
+
+```bash
 mkdir data
 python app.py
 ```
 
-Open [http://localhost:5000](http://localhost:5000).
+Open http://localhost:5000.
 
-## Project structure
+## Project Structure
 
 ```
 home-health-log/
-├── app.py           # Flask server and API routes
-├── db.py            # SQLite schema and queries
-├── llm.py           # All Groq/LLM calls
+├── app.py              # Flask server and API routes
+├── db.py               # SQLite schema and queries
+├── llm.py              # All Groq/LLM calls
 ├── frontend/
-│   └── index.html   # Single-page UI
+│   └── index.html      # Single-page UI
 ├── data/
-│   └── health_log.db  # Auto-created on first run
+│   └── health_log.db   # Created on first run
 ├── requirements.txt
 └── .gitignore
 ```
 
-## API routes
+## API Routes
 
 | Method | Route | Description |
-|--------|-------|-------------|
+|---|---|---|
 | GET | `/api/patients` | List all patients |
 | POST | `/api/patients` | Add a patient |
-| GET | `/api/patients/:id/entries` | Get all entries for a patient |
-| POST | `/api/patients/:id/entries` | Create entry, runs AI automatically |
-| GET | `/api/patients/:id/summary` | Generate family-friendly weekly summary |
+| GET | `/api/patients/:id/entries` | Get a patient's entries |
+| POST | `/api/patients/:id/entries` | Create an entry and run the AI processing |
+| GET | `/api/patients/:id/summary` | Generate a weekly family summary |
 
-## Design decisions
+## Design Decisions
 
-- SQLite keeps the app self-contained — no database server needed, easy to hand off or deploy
-- All LLM logic is isolated in `llm.py` — easy to swap providers or test independently
-- Single HTML file frontend — no npm, no build step, works on a tablet or phone a caregiver might use
-- AI runs at write time so reading history is always fast
-- Flags are extracted by the LLM and stored as a JSON array — easy to query or alert on later
+- **SQLite:** No database server to set up.
+- **Separate AI layer:** All model calls are in `llm.py`, so providers are easy to change and test.
+- **Single HTML file:** No npm or build step.
+- **AI at write time:** Reading history stays fast.
+- **Flags stored as JSON:** Easy to query or build alerts on later.
 
-## Why this matters
+## Why This Project
 
-Home health aides spend significant time on end-of-shift documentation. Errors or omissions in these notes can affect patient safety. This tool reduces documentation burden while improving note quality and surfacing concerns that might otherwise go unrecorded.
+End-of-shift documentation takes time, and missed details can affect patient safety. This project explores whether AI can make notes clearer and concerns easier to spot.
+
+## About Me
+
+I'm **Winnie Happi**, a data professional with an MS in Data Science from UT Austin. I enjoy applying analytics and AI to real-world problems. Connect with me on LinkedIn.
+
+<a href="https://www.linkedin.com/in/winnie-happi-799b96352/"><img src="https://img.icons8.com/color/48/000000/linkedin.png" alt="LinkedIn" width="30"></a>
